@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html class="desktop-view not-mobile-device discourse-no-touch composer-open">
+<head>
+  <meta charset="utf-8">
+  <meta name="csrf-token" content="mock-csrf-token">
+  <meta name="discourse_theme_id" content="-1">
+</head>
+<body class="has-sidebar-page">
+  <div id="data-discourse-setup" data-environment="production"></div>
+  <script type="application/json" id="data-preloaded">
+    {
+      "currentUser": "{\"id\":99999,\"username\":\"demoReader\",\"ignored_users\":[],\"user_option\":{\"color_scheme_id\":1,\"dark_scheme_id\":2}}",
+      "siteSettings": "{\"emoji_set\":\"noto\"}",
+      "customEmoji": "[{\"name\":\"sjtu\",\"url\":\"/images/test-emoji.png\",\"group\":\"学校\"}]"
+    }
+  </script>
+
+  <!-- Header -->
+  <header class="d-header">
+    <div class="title">
+      <a href="/">
+        <picture>
+          <source height="120" media="all" srcset="/images/orig-source.svg" width="508">
+          <img alt="水源社区" class="logo-big" height="120" id="site-logo" src="/images/orig-img.svg" width="508">
+        </picture>
+      </a>
+    </div>
+    <ul class="icons d-header-icons">
+      <li class="header-dropdown-toggle search-dropdown"><button id="search-button" type="button"></button></li>
+      <li class="header-dropdown-toggle current-user user-menu-panel" id="current-user">
+        <button id="toggle-current-user" type="button"><img class="avatar" src="/user_avatar/self/48/1.png"></button>
+      </li>
+    </ul>
+  </header>
+
+  <!-- Non-topic .cooked outside .topic-area (regression test for null topicArea crash) -->
+  <div id="non-topic-cooked" class="cooked"><p>聊天或动态中的普通内容，编号：12345，时长：2026年12月20日</p></div>
+
+  <!-- Topic 2105 (Violation Duration Announcements) -->
+  <div class="topic-area" data-topic-id="2105">
+    <article data-post-id="801">
+      <a class="post-date"><span aria-hidden="true"><span class="relative-date" data-time="1796803200000">1 天</span></span></a>
+      <div id="cooked-2105-a" class="cooked">
+        <p>处理类型：<strong>封禁账号</strong></p>
+        <p>处理时长：即刻起至 <span class="discourse-local-date" data-date="2027-01-09" data-timezone="Asia/Shanghai">2027-01-08T16:00:00Z</span></p>
+      </div>
+    </article>
+    <article data-post-id="802">
+      <a class="post-date"><span aria-hidden="true"><span class="relative-date" data-time="1796803200000">1 天</span></span></a>
+      <div id="cooked-2105-b" class="cooked">
+        <p>处理类型：<strong>禁言账号</strong><br>
+处理时长：即刻起至 <span class="discourse-local-date" data-date="2026-12-17" data-timezone="Asia/Shanghai">2026-12-16T16:00:00Z</span></p>
+      </div>
+    </article>
+  </div>
+
+  <!-- Topic 7001 (Post with Likes) -->
+  <div class="topic-area" data-topic-id="7001">
+    <article data-post-id="803">
+      <div class="cooked"><p>正文</p></div>
+      <section class="post__menu-area post-menu-area">
+        <nav class="post-controls">
+          <div class="actions">
+            <button id="post-liked-users-list-803" class="btn btn-flat post-action-menu__like-count like-count" type="button">2</button>
+          </div>
+        </nav>
+      </section>
+    </article>
+  </div>
+
+  <!-- Modern Emoji Picker -->
+  <div class="fk-d-menu" data-identifier="emoji-picker">
+    <div class="emoji-picker">
+      <div class="emoji-picker__content">
+        <div class="emoji-picker__sections-nav-wrap">
+          <div class="emoji-picker__sections-nav">
+            <button class="btn no-text btn-flat emoji-picker__section-btn" data-section="smileys_&_emotion" type="button">
+              <img class="emoji" height="18" src="/images/emoji/noto/grinning_face.png?v=16" width="18">
+            </button>
+          </div>
+        </div>
+        <div class="emoji-picker__scrollable-content">
+          <div class="emoji-picker__section" data-section="smileys_&_emotion">
+            <div class="emoji-picker__section-title-container"><h2 class="emoji-picker__section-title">笑脸与情感</h2></div>
+            <div class="emoji-picker__section-emojis">
+              <img alt="grinning_face" class="emoji" data-emoji="grinning_face" height="32" src="/images/emoji/noto/grinning_face.png?v=16" width="32">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- User Card -->
+  <div id="user-card" class="user-card show user-card-demoAuthor">
+    <div class="card-content">
+      <div class="card-row first-row">
+        <div class="names">
+          <div class="names__primary full-name">Example Author</div>
+          <div class="names__secondary username">demoAuthor</div>
+        </div>
+        <ul class="usercard-controls">
+          <li class="compose-pm"><button class="btn btn-primary" type="button">私信</button></li>
+        </ul>
+      </div>
+      <div class="card-row metadata-row">
+        <div class="metadata"></div>
+      </div>
+    </div>
+  </div>
+
+  <pre id="test-results">RUNNING</pre>
+
+  <script>
+    const consoleErrors = [];
+    const origError = console.error;
+    console.error = (...args) => {
+      consoleErrors.push(args.map(String).join(' '));
+      origError.apply(console, args);
+    };
+
+    let likeCountButtonClicked = 0;
+    document.getElementById('post-liked-users-list-803').addEventListener('click', () => {
+      likeCountButtonClicked += 1;
+    });
+
+    // Mock Notification API
+    const firedDesktopNotifications = [];
+    class MockNotification {
+      static permission = 'granted';
+      static async requestPermission() { return 'granted'; }
+      constructor(title, options) {
+        firedDesktopNotifications.push({ title, options });
+      }
+      addEventListener() {}
+      close() {}
+    }
+    window.Notification = MockNotification;
+
+    // Pre-configure enabled features for comprehensive test
+    localStorage.setItem('shuiyuanHelperConfig', JSON.stringify({
+      'expand-who-liked': { enabled: true, 'expand-interval-ms': 10, 'show-liked-usernames': true, 'show-full-list': false },
+      'emoji-picker-enhancements': { enabled: true, 'quick-access-emoji-list': 'grinning_face|sjtu' },
+      'enhanced-user-card': true,
+      'parse-ids-in-post-violation-announcements': true,
+      'parse-duration-in-user-violation-announcements': true,
+      'replace-site-logo': { enabled: true, 'big-logo-url': 'https://fixture.test/custom-big.svg', 'small-logo-url': '' },
+      'follow-users': { enabled: true, 'followed-users-list': '', 'poll-interval-seconds': 60, 'enable-desktop-notification': true, 'enable-in-page-toast': true },
+    }));
+    localStorage.removeItem('shuiyuanHelperFollowState');
+
+    let mockPosts = [
+      {
+        action_type: 4,
+        created_at: new Date(Date.now() - 60000).toISOString(),
+        acting_avatar_template: '/user_avatar/demoAuthor/{size}/3.png',
+        topic_id: 7001,
+        post_number: 1,
+        post_id: null,
+        acting_username: 'demoAuthor',
+        acting_name: 'Example Author',
+        title: '示例话题',
+        excerpt: '旧帖基线内容',
+      },
+    ];
+
+    window.fetch = async (url) => {
+      const u = String(url);
+      if (u.startsWith('/post_action_users.json')) {
+        return new Response(JSON.stringify({
+          post_action_users: [
+            { id: 1, username: 'bob', name: '', avatar_template: '/user_avatar/bob/{size}/1.png' },
+            { id: 2, username: 'alice', name: 'Alice', avatar_template: '/user_avatar/alice/{size}/2.png' },
+          ],
+        }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      if (u.startsWith('/groups/trust_level_0/members.json')) {
+        return new Response(JSON.stringify({
+          members: [{ id: 1234, username: 'demoAuthor', trust_level: 2, added_at: '2020-01-01T00:00:00Z', last_posted_at: '2021-01-02T00:00:00Z', last_seen_at: '2021-01-03T00:00:00Z' }],
+          meta: { total: 1 },
+        }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      if (u.startsWith('/user_actions.json')) {
+        return new Response(JSON.stringify({ user_actions: mockPosts }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      return new Response('{}', { status: 200 });
+    };
+  </script>
+  <script src="/helper.js"></script>
+  <script>
+    (async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      await sleep(350);
+
+      // Test follow-users workflow:
+      // 1. Click the injected Follow button on demoAuthor's User Card
+      const followBtn = document.querySelector('#user-card .shuiyuan-helper-follow-btn');
+      let labelBefore = followBtn?.textContent?.trim();
+      followBtn?.click();
+      await sleep(250);
+      let labelAfterFollow = followBtn?.textContent?.trim();
+      const notifsAfterBaseline = firedDesktopNotifications.length;
+
+      // 2. Simulate a brand-new reply by demoAuthor
+      mockPosts = [
+        {
+          action_type: 5,
+          created_at: new Date(Date.now() + 5000).toISOString(),
+          acting_avatar_template: '/user_avatar/demoAuthor/{size}/3.png',
+          topic_id: 7001,
+          post_number: 21,
+          post_id: 804,
+          acting_username: 'demoAuthor',
+          acting_name: 'Example Author',
+          title: '示例话题',
+          excerpt: '<b>最新回复</b>：测试回复内容。',
+        },
+        ...mockPosts,
+      ];
+      await window.shuiyuanHelperDebug.followUsers.pollNow();
+      await sleep(150);
+
+      // Open follow dropdown panel
+      document.querySelector('li.shuiyuan-helper-follow-notifications > button')?.click();
+
+      // Also call getCurrentThemeInfo() to verify zero console.error
+      const themeInfo = window.shuiyuanHelperDebug.getCurrentThemeInfo();
+
+      const report = {
+        consoleErrors,
+        themeInfo,
+        item1_whoLiked: {
+          likeCountButtonClicked,
+          inlineRenderedCount: document.querySelectorAll('.shuiyuan-helper-who-liked-item').length,
+          inlineUsernames: [...document.querySelectorAll('.shuiyuan-helper-liked-username')].map((n) => n.textContent),
+        },
+        item3_qqEmoji: {
+          entrypointSrc: document.querySelector('.qq-emoji-entrypoint')?.getAttribute('src'),
+          sampleItemSrc: document.querySelector('.qq-emoji-item')?.getAttribute('src'),
+          anyBrokenDefaultOriginal: [...document.querySelectorAll('.qq-emoji-entrypoint, .qq-emoji-item')]
+            .some((img) => img.getAttribute('src')?.includes('/uploads/default/original/')),
+        },
+        item4_emojiPicker: {
+          quickSectionExists: Boolean(document.querySelector('.emoji-picker__section[data-section="shuiyuan_helper_quick_access_emoji_list"]')),
+          quickNavBtnExists: Boolean(document.querySelector('button.emoji-picker__section-btn[data-section="shuiyuan_helper_quick_access_emoji_list"]')),
+          quickEmojiAttrs: [...document.querySelectorAll('.emoji-picker__section[data-section="shuiyuan_helper_quick_access_emoji_list"] img.emoji')]
+            .map((img) => ({ dataEmoji: img.dataset.emoji, src: img.getAttribute('src'), width: img.width })),
+        },
+        item5_6_announcements: {
+          post2105_separateP: document.querySelector('#cooked-2105-a .shuiyuan-helper-user-violation-announcement-parsed-duration')?.textContent,
+          post2105_brInP: document.querySelector('#cooked-2105-b .shuiyuan-helper-user-violation-announcement-parsed-duration')?.textContent,
+        },
+        item7_logo: {
+          imgSrc: document.getElementById('site-logo')?.getAttribute('src'),
+          pictureSourceSrcset: document.querySelector('.d-header picture source')?.getAttribute('srcset'),
+        },
+        item8_userCard: {
+          extraMetadataText: document.querySelector('#user-card .shuiyuan-helper-user-card-extra-metadata')?.textContent?.trim(),
+        },
+        item9_followUsers: {
+          headerBellExists: Boolean(document.querySelector('li.shuiyuan-helper-follow-notifications')),
+          labelBefore,
+          labelAfterFollow,
+          notifsAfterBaseline,
+          firedDesktopNotifications,
+          badgeText: document.querySelector('.shuiyuan-helper-follow-badge')?.textContent,
+          badgeHidden: document.querySelector('.shuiyuan-helper-follow-badge')?.hidden,
+          toastText: document.querySelector('.shuiyuan-helper-follow-toast')?.textContent,
+          dropdownItemText: document.querySelector('.shuiyuan-helper-follow-item')?.textContent,
+        },
+      };
+      document.getElementById('test-results').textContent = JSON.stringify(report, null, 2);
+    })();
+  </script>
+</body>
+</html>
